@@ -1,0 +1,21 @@
+# Two containers: "lab" (Python, Java, a headless browser, VS Code) and "juice-shop" (the shop we test).
+# The lab container shares the network of juice-shop, so Juice Shop is at http://localhost:3000.
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v20.3.0   # same version as the class server
+    restart: unless-stopped
+    shm_size: 1gb                          # memory for the browser of the lab container (it shares this container's network)
+
+  lab:
+    image: mcr.microsoft.com/devcontainers/python:3.12
+    volumes:
+      - ..:/workspaces/SENG403_Lab7:cached
+    command: sleep infinity
+    network_mode: service:juice-shop
+    shm_size: 1gb                          # Chromium needs more shared memory than the Docker default
+    depends_on:
+      - juice-shop
+    environment:
+      JUICE_URL: http://localhost:3000
+      # setup.sh installs Chromium once. Playwright for Java must not download more browsers by itself.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"

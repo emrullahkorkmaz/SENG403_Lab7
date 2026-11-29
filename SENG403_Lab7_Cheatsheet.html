@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENG 403 Lab 7 Cheatsheet</title>
+<style>
+:root{
+  --bg:#F5F7F8; --surface:#FFFFFF; --ink:#17202A; --muted:#5A6472; --line:#D5DCE1;
+  --accent:#0D6A68; --accent-soft:#E0EFEE; --warn:#9A5D0A; --warn-soft:#FAEFD9; --code:#EEF2F3;
+  --sans:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono:Consolas, "SF Mono", Menlo, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{color-scheme:dark;--bg:#12171C;--surface:#1A2129;--ink:#E3E8ED;--muted:#9AA5B0;--line:#2E3843;
+  --accent:#4DB5AE;--accent-soft:#16302F;--warn:#E2A94E;--warn-soft:#382B15;--code:#202A33}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;padding:0 16px}
+.wrap{max-width:1000px;margin:0 auto;padding-block:28px 64px;display:grid;gap:30px}
+h1{font-size:1.8rem;margin:0;line-height:1.2}
+h2{font-size:1.3rem;margin:0;color:var(--accent);border-top:1px solid var(--line);padding-top:20px}
+h3{font-size:1rem;margin:0}
+p{margin:0}
+section{display:grid;gap:12px}
+.note{font-size:.86rem;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;background:var(--code);padding:.05em .35em;border-radius:4px}
+pre{margin:0;background:var(--code);border-radius:8px;padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:.84rem;line-height:1.45}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.two>div{display:grid;gap:6px;align-content:start}
+.lbl{font-size:.75rem;font-weight:700;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+.callout{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;display:grid;gap:6px}
+.warnbox{background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:0 8px 8px 0;padding:12px 16px;display:grid;gap:6px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-size:.76rem;font-weight:600}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+td:first-child{min-width:130px}
+ul,ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+@page{size:A4;margin:14mm 12mm}
+@media print{body{background:#fff;font-size:12px;padding:0}.wrap,section,.two,.two>div{display:block}.wrap>*+*{margin-top:18px}section>*+*,.two>div+div,.two>div>*+*{margin-top:8px}pre{white-space:pre-wrap;font-size:.8rem}pre,.callout,.warnbox,tr{break-inside:avoid}.tw{overflow:visible;border-radius:0}td code{white-space:pre-wrap}h2{break-after:avoid}}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header style="display:grid;gap:10px">
+  <div class="note">SENG 403 · Software Quality Assurance and Testing · Gökçer Gökdal</div>
+  <h1>Lab 7 Cheatsheet · API tests and UI tests</h1>
+  <p class="note">Sources: ISTQB® CTFL 2.2 and 5.1 (test levels, test pyramid) · Playwright documentation (playwright.dev: Locators, Assertions) · Week 10 and Week 11 slides. Keep this page open during the lab. The examples on this page use other parts of the shop (product 1, the feedback page, the welcome dialog). They are not the lab tasks, so they do not give you the answers.</p>
+</header>
+
+<section>
+  <h2>1 · Words</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>API test</b></td><td>The test sends HTTP requests to the server and checks the answers. No browser. Fast.</td></tr>
+      <tr><td><b>UI test</b> (end-to-end test)</td><td>The test drives a real browser like a customer: it opens a page, clicks, types and reads the page. Slow, but it tests everything together.</td></tr>
+      <tr><td><b>Playwright</b></td><td>An open-source tool from Microsoft that drives a browser from a test (Python, Java, JavaScript, C#).</td></tr>
+      <tr><td><b>Headless</b></td><td>The browser runs without a window. It is the same browser; you just cannot see it. You look at screenshots and traces.</td></tr>
+      <tr><td><b>Locator</b></td><td>The way a test finds an element on the page, for example "the button with the name Login".</td></tr>
+      <tr><td><b>Action</b></td><td>The test does something: <code>goto</code>, <code>click</code>, <code>fill</code>, <code>press</code>.</td></tr>
+      <tr><td><b>Assertion</b></td><td>The test checks something. A test without an assertion can only fail when it crashes.</td></tr>
+      <tr><td><b>Web-first assertion</b></td><td>A Playwright assertion that <b>waits</b>: it tries again and again (5 seconds) until the page is as expected. You do not write <code>sleep</code>.</td></tr>
+      <tr><td><b>Fragile locator</b></td><td>A locator that depends on how the HTML is built: a made-up id, a position, a long path. It breaks when the HTML changes, even if the customer sees the same page.</td></tr>
+      <tr><td><b>Robust locator</b></td><td>A locator that depends on what the customer sees or what the element is for: role, label, placeholder, text.</td></tr>
+      <tr><td><b>Test pyramid</b></td><td>Many unit tests at the bottom, fewer API and integration tests in the middle, few UI tests at the top.</td></tr>
+      <tr><td><b>Fixture</b></td><td>(pytest) A helper that prepares something for a test. The test gets it as a parameter, for example <code>juice_url</code> or <code>page</code>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>2 · HTTP in five lines</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Part</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Method + address</td><td><code>GET /api/Products/1</code> · <code>POST /rest/user/login</code></td></tr>
+      <tr><td>Header for login</td><td><code>Authorization: Bearer eyJ0eXAi…</code> (the token from the login answer)</td></tr>
+      <tr><td>JSON body</td><td><code>{"email": "a@test.local", "password": "secret"}</code></td></tr>
+      <tr><td>Status code</td><td>200 OK · 201 created · 400 input refused · 401 not logged in · 404 not found · 500 server error</td></tr>
+      <tr><td>JSON answer</td><td><code>{"status": "success", "data": {"id": 1, "name": "Apple Juice (1000ml)", "price": 1.99}}</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><b>See the requests:</b> open Juice Shop, press F12, open <b>Network</b> and the filter <b>Fetch/XHR</b>. Click a request: <b>Headers</b> (method, address, status), <b>Payload</b> (the body you sent), <b>Response</b> (the answer).</p></div>
+</section>
+
+<section>
+  <h2>3 · Part A in Python: requests and pytest</h2>
+  <div class="two">
+    <div><span class="lbl">An API test (lecture example)</span>
+<pre>import requests
+
+def test_product_1_is_apple_juice(juice_url):
+    r = requests.get(juice_url + "/api/Products/1",
+                     timeout=10)
+    assert r.status_code == 200
+    assert "json" in r.headers["Content-Type"]
+    product = r.json()["data"]
+    assert product["name"] == "Apple Juice (1000ml)"</pre></div>
+    <div><span class="lbl">More requests</span>
+<pre># query parameters: ?q=text
+r = requests.get(url, params={"q": "text"})
+
+# POST with a JSON body
+r = requests.post(url, json={"email": e, "password": p})
+
+# with the login token
+r = requests.post(url, json=body,
+    headers={"Authorization": "Bearer " + token})
+
+r.json()             # the answer as dict / list
+r.text               # the answer as text</pre></div>
+  </div>
+  <div class="two">
+    <div><span class="lbl">Fixtures in conftest.py</span>
+<pre>def test_something(juice_url, new_customer):
+    juice_url               # "http://localhost:3000"
+    new_customer["email"]
+    new_customer["password"]
+    new_customer["token"]
+    new_customer["basket_id"]</pre>
+    <p class="note">Every test that asks for <code>new_customer</code> gets a fresh customer with an empty basket.</p></div>
+    <div><span class="lbl">One test, many values</span>
+<pre>import pytest
+
+@pytest.mark.parametrize("length, expected", [
+    (4, 400), (5, 201), (40, 201), (41, 400)])
+def test_password_length(length, expected):
+    ...
+
+# known bug: shows "xfailed" instead of a red test
+pytest.param(41, 400, marks=pytest.mark.xfail(
+    reason="bug: no upper limit", strict=True))</pre></div>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Part A in Java: REST Assured and JUnit</h2>
+  <div class="two">
+    <div><span class="lbl">An API test (lecture example)</span>
+<pre>given()
+.when()  .get("/api/Products/1")
+.then()  .statusCode(200)
+         .contentType(startsWith("application/json"))
+         .body("data.name", equalTo("Apple Juice (1000ml)"));
+
+// list checks (Hamcrest)
+.body("data", not(empty()))
+.body("data.name", everyItem(containsStringIgnoringCase("x")))</pre></div>
+    <div><span class="lbl">POST, token, helpers, many values</span>
+<pre>JuiceShop.Customer c = JuiceShop.newCustomer();
+c.email(); c.password(); c.token(); c.basketId();
+
+given().contentType(ContentType.JSON)
+       .header("Authorization", "Bearer " + c.token())
+       .body(Map.of("email", e, "password", p))
+.when().post("/rest/user/login")
+.then().statusCode(200)
+       .extract().path("authentication.token");
+
+@ParameterizedTest
+@CsvSource({"4, 400", "5, 201", "40, 201", "41, 400"})
+void passwordLength(int length, int expected) { ... }</pre>
+    <p class="note">Static imports: <code>io.restassured.RestAssured.given</code>, <code>org.hamcrest.Matchers.*</code>. Other imports: <code>io.restassured.http.ContentType</code>, <code>java.util.Map</code>, <code>org.junit.jupiter.params.*</code>.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>5 · Part B: a UI test with Playwright</h2>
+  <div class="two">
+    <div><span class="lbl">Python (example: the feedback page)</span>
+<pre>from playwright.sync_api import expect
+
+def test_visitor_can_open_the_feedback_page(page):
+    page.goto("/")                                  # action
+    page.get_by_role("button",
+                     name="Open Sidenav").click()   # action
+    page.get_by_role("link",
+        name="Go to contact us page").click()       # action
+    expect(page.get_by_role("heading",
+        name="Customer Feedback")).to_be_visible()  # assertion</pre>
+    <p class="note"><code>page</code> is a fixture: a new, empty browser tab. <code>page.goto("/")</code> opens Juice Shop, <code>page.goto("/#/login")</code> opens the login page.</p></div>
+    <div><span class="lbl">Java (the same test)</span>
+<pre>@Test
+void visitorCanOpenTheFeedbackPage() {
+    page.navigate("/");
+    page.getByRole(AriaRole.BUTTON,
+        new Page.GetByRoleOptions().setName("Open Sidenav"))
+        .click();
+    page.getByRole(AriaRole.LINK,
+        new Page.GetByRoleOptions()
+            .setName("Go to contact us page")).click();
+    assertThat(page.getByRole(AriaRole.HEADING,
+        new Page.GetByRoleOptions()
+            .setName("Customer Feedback"))).isVisible();
+}</pre>
+    <p class="note">The field <code>page</code> comes from <code>UiTestBase</code>. Imports are already at the top of <code>UiTest.java</code>; you may need <code>com.microsoft.playwright.Locator</code>.</p></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Action</th><th>Python</th><th>Java</th></tr></thead>
+    <tbody>
+      <tr><td>Open a page</td><td><code>page.goto("/#/contact")</code></td><td><code>page.navigate("/#/contact")</code></td></tr>
+      <tr><td>Click</td><td><code>locator.click()</code></td><td><code>locator.click()</code></td></tr>
+      <tr><td>Type into a field</td><td><code>locator.fill("text")</code></td><td><code>locator.fill("text")</code></td></tr>
+      <tr><td>Press a key</td><td><code>page.keyboard.press("Enter")</code></td><td><code>page.keyboard().press("Enter")</code></td></tr>
+      <tr><td>Take a screenshot</td><td><code>page.screenshot(path="screenshots/x.png")</code></td><td><code>page.screenshot(new Page.ScreenshotOptions().setPath(Paths.get("screenshots", "x.png")))</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Playwright waits by itself before every action: it waits until the element is on the page, visible and not covered. If the element does not come within 10 seconds (the setting of this lab), the test fails with a <code>Timeout</code> error.</p>
+</section>
+
+<section>
+  <h2>6 · Locators: fragile and robust</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Kind</th><th>Example</th><th>It breaks when …</th></tr></thead>
+    <tbody>
+      <tr><td>Id made by the framework</td><td><code>#mat-input-3</code>, <code>#mat-select-0</code></td><td>the framework counts differently: another page was open before, or a new field was added. The number is not a name.</td></tr>
+      <tr><td>Position</td><td><code>li:nth-child(4)</code>, <code>(//button)[7]</code></td><td>the list has other items, another order or another length.</td></tr>
+      <tr><td>Long path</td><td><code>div.main &gt; div &gt; form &gt; div:nth-child(2) &gt; input</code>, <code>//div/div[2]/form/div[2]/input</code></td><td>a developer adds or removes one <code>div</code> anywhere on the path.</td></tr>
+      <tr><td><b>Role + name</b> (robust)</td><td>"the button with the name Open Sidenav"</td><td>the customer sees another button name. Then the test <i>should</i> be looked at.</td></tr>
+      <tr><td><b>Label, placeholder, text</b> (robust)</td><td>"the field with the placeholder What did you like or dislike?"</td><td>the text on the page changes.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <div><span class="lbl">Robust locators in Python</span>
+<pre>page.get_by_role("button", name="Open Sidenav")
+page.get_by_role("link", name="Go to contact us page")
+page.get_by_role("heading", name="Customer Feedback")
+page.get_by_label("Field for the result of the CAPTCHA code")
+page.get_by_placeholder("What did you like or dislike?")
+page.get_by_text("Max. 160 characters")
+
+# exact text: "Apple Juice" is also inside "Pineapple Juice"
+page.get_by_text("Apple Juice (1000ml)", exact=True)
+
+# search only inside one part of the page
+dialog = page.get_by_role("dialog")
+dialog.get_by_role("heading",
+                   name="Welcome to OWASP Juice Shop!")
+dialog.get_by_text("Being a web application")</pre></div>
+    <div><span class="lbl">Robust locators in Java</span>
+<pre>page.getByRole(AriaRole.BUTTON,
+    new Page.GetByRoleOptions().setName("Open Sidenav"))
+page.getByLabel("Field for the result of the CAPTCHA code")
+page.getByPlaceholder("What did you like or dislike?")
+page.getByText("Max. 160 characters")
+
+// exact text
+page.getByText("Apple Juice (1000ml)",
+    new Page.GetByTextOptions().setExact(true))
+
+// search only inside one part of the page
+Locator dialog = page.getByRole(AriaRole.DIALOG);
+dialog.getByRole(AriaRole.HEADING,
+    new Locator.GetByRoleOptions()
+        .setName("Welcome to OWASP Juice Shop!"))
+dialog.getByText("Being a web application")</pre></div>
+  </div>
+  <div class="callout">
+    <p><b>Common roles:</b> <code>button</code>, <code>link</code>, <code>textbox</code>, <code>checkbox</code>, <code>heading</code>, <code>dialog</code>, <code>menuitem</code>. The <b>name</b> is what a screen reader says: the <code>aria-label</code> of the element if it has one, else its text.</p>
+    <p><b>Find the role and the name:</b> in your own browser, right-click the element in Juice Shop → <b>Inspect</b>. Look for <code>role="…"</code> and <code>aria-label="…"</code>, or open the <b>Accessibility</b> tab next to Styles. When a Playwright assertion fails, the error message also prints the page as a list of roles and names (<code>Aria snapshot</code>).</p>
+    <p><b>One element only:</b> a locator for an action must match exactly one element. If it matches two, Playwright stops with <code>strict mode violation</code> and shows you both.</p>
+  </div>
+</section>
+
+<section>
+  <h2>7 · Assertions that wait</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Check</th><th>Python</th><th>Java</th></tr></thead>
+    <tbody>
+      <tr><td>The element is on the page and visible</td><td><code>expect(loc).to_be_visible()</code></td><td><code>assertThat(loc).isVisible()</code></td></tr>
+      <tr><td>The element is not visible (or not there)</td><td><code>expect(loc).to_be_hidden()</code></td><td><code>assertThat(loc).isHidden()</code></td></tr>
+      <tr><td>The element has exactly this text</td><td><code>expect(loc).to_have_text("0.89¤")</code></td><td><code>assertThat(loc).hasText("0.89¤")</code></td></tr>
+      <tr><td>The element contains this text</td><td><code>expect(loc).to_contain_text("Feedback")</code></td><td><code>assertThat(loc).containsText("Feedback")</code></td></tr>
+      <tr><td>The locator matches this many elements</td><td><code>expect(loc).to_have_count(15)</code></td><td><code>assertThat(loc).hasCount(15)</code></td></tr>
+      <tr><td>The button cannot be clicked</td><td><code>expect(loc).to_be_disabled()</code></td><td><code>assertThat(loc).isDisabled()</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="warnbox"><p><b>Do not write</b> <code>assert loc.is_visible()</code> or <code>time.sleep(3)</code>. <code>is_visible()</code> looks only once, right now; the page may need half a second more, and then your test fails sometimes and passes sometimes (a flaky test). <code>expect(…)</code> waits up to 5 seconds and then gives a clear message.</p></div>
+  <p class="note">Check your assertion once: make it wrong on purpose (another text, another search word) and see that the test fails. A test that cannot fail checks nothing.</p>
+</section>
+
+<section>
+  <h2>8 · See what the headless browser saw</h2>
+  <div class="tw"><table>
+    <thead><tr><th>What</th><th>Python track</th><th>Java track</th></tr></thead>
+    <tbody>
+      <tr><td>Run one test</td><td><code>pytest -v test_ui.py -k log_in</code></td><td><code>mvn -q test -Dtest='UiTest#customerCanLogIn'</code> (in <code>java</code>)</td></tr>
+      <tr><td>A screenshot that the test takes</td><td>folder <code>screenshots/</code></td><td>folder <code>java/screenshots/</code></td></tr>
+      <tr><td>The last screen of a test</td><td><code>test-results/&lt;test&gt;/test-failed-1.png</code>, only when the test failed</td><td><code>java/test-results/&lt;test&gt;.png</code>, for every test</td></tr>
+      <tr><td>A trace (all steps with pictures)</td><td><code>test-results/&lt;test&gt;/trace.zip</code> when the test failed; for every test add <code>--tracing on</code></td><td><code>java/test-results/&lt;test&gt;-trace.zip</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Open a <code>.png</code> with a click in the VS Code Explorer. Open a trace: right-click the <code>.zip</code> → Download, then drop it on <b>trace.playwright.dev</b> in your browser (the file stays on your computer). Every new test run deletes the old <code>test-results</code> of the Python track.</p>
+</section>
+
+<section>
+  <h2>9 · Boundary values (week 7)</h2>
+  <p>A rule says: a password has <b>5 to 40</b> characters. The partitions are ≤ 4 (invalid), 5–40 (valid), ≥ 41 (invalid). Two-value boundary value analysis takes the first and last value of each partition next to a boundary: <b>4, 5, 40, 41</b>. Test each value with all other inputs valid.</p>
+</section>
+
+<section>
+  <h2>10 · A bug report in five lines (week 9)</h2>
+  <pre>Title:     Register: password of 1 character is accepted
+Steps:     POST /api/Users {"email": "x@test.local", "password": "a", "passwordRepeat": "a"}
+Expected:  400, the rule says 5–40 characters
+Actual:    201, the customer is created
+Severity:  medium: weak passwords, the screen and the server disagree</pre>
+  <p class="note">This example is from the week 7 hunt. Write your own report in A3 in the same way.</p>
+</section>
+
+<section>
+  <h2>11 · When something goes wrong</h2>
+  <div class="tw"><table>
+    <thead><tr><th>You see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><code>Juice Shop does not answer at http://localhost:3000</code></td><td>Juice Shop is still starting (wait one minute) or stopped. In the terminal: <code>curl localhost:3000/rest/admin/application-version</code>. Still nothing? Rebuild the codespace (Command Palette → <i>Codespaces: Rebuild Container</i>).</td></tr>
+      <tr><td>401 instead of 200 (API)</td><td>You forgot the <code>Authorization: Bearer …</code> header, or a space after <code>Bearer</code>.</td></tr>
+      <tr><td>500 with a long HTML page when you add a product (API)</td><td>The same product is already in this basket. Use a new customer for each value (the fixture or <code>newCustomer()</code> does this).</td></tr>
+      <tr><td><code>Timeout 10000ms exceeded … waiting for locator(…)</code></td><td>The element is not on the page, or your locator does not match it. Open the screenshot of the failed test and look at the page.</td></tr>
+      <tr><td><code>Locator expected to be visible … element(s) not found</code></td><td>The assertion waited 5 seconds. Read the <code>Aria snapshot</code> under the message: it shows what <i>is</i> on the page.</td></tr>
+      <tr><td><code>strict mode violation: … resolved to 2 elements</code></td><td>Your locator matches more than one element. Make it more exact: <code>exact=True</code>, a name for the role, or search inside one part of the page.</td></tr>
+      <tr><td><code>Executable doesn't exist … playwright install</code></td><td>The browser is not installed. Python: <code>playwright install chromium</code>. In the codespace: rebuild the container.</td></tr>
+      <tr><td>Java on your own computer: <code>getByRole(AriaRole.DIALOG)</code> or <code>MENUITEM</code> finds nothing</td><td>Run the tests with <code>mvn test</code>, not with the green arrow of the IDE. The <code>pom.xml</code> sets an English locale for the tests; a Turkish locale changes the letter I in the role names.</td></tr>
+      <tr><td>Java: <code>Cannot serialize object</code></td><td>Jackson is missing. Do not remove it from <code>pom.xml</code>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+</body>
+</html>
