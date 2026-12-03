@@ -32,22 +32,28 @@ def test_customer_can_log_in(page, new_customer):
 
 def test_search_for_lemon(page):
     search_for(page, "lemon")
-    page.wait_for_load_state("networkidle")   # only for the screenshot: wait until the page is quiet
-    page.screenshot(path="screenshots/b2-search-lemon.png")
+    # Rule S: title, matching product visible, non-matching product not visible
+    expect(page.get_by_text("Search Results - lemon")).to_be_visible()
+    expect(page.get_by_text("Lemon Juice (500ml)", exact=True)).to_be_visible()
+    expect(page.get_by_text("Apple Pomace", exact=True)).to_have_count(0)
 
 
 # Step B2: write test_search_without_results here.
+
+def test_search_without_results(page):
+    search_for(page, "seng403")
+    # Rule S: no product matches -> the page shows "No results found"
+    expect(page.get_by_text("No results found")).to_be_visible()
 
 
 # ---------------- Step B3: two customers look at the same product ----------------
 
 def check_banana_juice_details(page):
     """Clicks the product Banana Juice and checks the name and the price in the dialog (rule D)."""
-    page.locator("div.products-grid > app-product:nth-child(3) div.info-box").click()
-    expect(page.locator("#mat-mdc-dialog-0 h1")).to_have_text("Banana Juice (1000ml)")
-    expect(page.locator(
-        "xpath=//mat-dialog-container/div/div/app-product-details/mat-dialog-content/div/div[1]/div[2]/div[2]/p"
-    )).to_have_text("1.99¤")
+    page.get_by_text("Banana Juice (1000ml)", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_role("heading", name="Banana Juice (1000ml)")).to_be_visible()
+    expect(dialog.get_by_text("1.99¤", exact=True)).to_be_visible()
 
 
 def test_first_customer_sees_banana_juice_details(page):
@@ -55,7 +61,6 @@ def test_first_customer_sees_banana_juice_details(page):
     check_banana_juice_details(page)
 
 
-@pytest.mark.skip(reason="Step B3: delete this line")
 def test_second_customer_sees_banana_juice_details(page):
     search_for(page, "juice")
     # This customer looks at Apple Juice first and closes it again.
